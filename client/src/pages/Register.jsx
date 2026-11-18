@@ -19,19 +19,35 @@ function Register() {
     setFormData({ ...formData, [event.target.name]: event.target.value })
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit(event) {
+  event.preventDefault()
 
-    const studentIdPattern = /^\d{3}-\d{3}-\d{3}$/
-    if (!studentIdPattern.test(formData.studentId)) {
-      alert('Student ID must look like 241-115-001')
+  const studentIdPattern = /^\d{3}-\d{3}-\d{3}$/
+  if (!studentIdPattern.test(formData.studentId)) {
+    alert('Student ID must look like 241-115-058')
+    return
+  }
+
+  try {
+    const response = await fetch('http://localhost:5000/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      alert(data.message)
       return
     }
 
-    console.log(formData)
     setSuccess(true)
     setTimeout(() => navigate('/login'), 1500)
+  } catch (error) {
+    alert('Cannot reach the server. Is it running?')
   }
+}
 
   const inputStyle =
     'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition'
@@ -97,7 +113,7 @@ function Register() {
               <label className={labelStyle}>Student ID</label>
               <input
                 name="studentId"
-                placeholder="e.g. 241-115-001"
+                placeholder="e.g. 241-115-058"
                 maxLength="11"
                 value={formData.studentId}
                 onChange={handleChange}

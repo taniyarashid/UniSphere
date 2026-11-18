@@ -11,14 +11,35 @@ const features = [
 function Login() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState({ email: '', password: '' })
+  const [errorMessage, setErrorMessage] = useState('')
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    navigate('/dashboard')
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('http://localhost:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setErrorMessage(data.message)
+        return
+      }
+
+      localStorage.setItem('student', JSON.stringify(data.student))
+      navigate('/dashboard')
+    } catch (error) {
+      setErrorMessage('Cannot reach the server. Is it running?')
+    }
   }
 
   return (
@@ -89,6 +110,11 @@ function Login() {
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-7 focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition"
           />
 
+          {errorMessage && (
+            <p className="mb-4 bg-red-50 text-red-600 text-sm font-medium rounded-xl px-4 py-3">
+              {errorMessage}
+            </p>
+          )}
           <button
             type="submit"
             className="w-full bg-gradient-to-r from-sphere-700 to-sphere-900 hover:from-sphere-900 hover:to-sphere-950 text-white font-semibold rounded-xl py-3 shadow-lg shadow-sphere-700/30 transition"
