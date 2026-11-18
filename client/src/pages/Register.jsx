@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
-const departments = ['CSE', 'EEE', 'BBA', 'English', 'Software Engineering', 'Law', 'Data Science', 'Economics']
+const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
 
 function Register() {
+  const navigate = useNavigate()
+  const [success, setSuccess] = useState(false)
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -16,26 +18,29 @@ function Register() {
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value })
   }
-  function handleSubmit(event) {
-  event.preventDefault()
 
-  const studentIdPattern = /^\d{3}-\d{3}-\d{3}$/
-  if (!studentIdPattern.test(formData.studentId)) {
-    alert('Student ID must look like 241-115-001')
-    return
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    const studentIdPattern = /^\d{3}-\d{3}-\d{3}$/
+    if (!studentIdPattern.test(formData.studentId)) {
+      alert('Student ID must look like 241-115-001')
+      return
+    }
+
+    console.log(formData)
+    setSuccess(true)
+    setTimeout(() => navigate('/login'), 1500)
   }
 
-  console.log(formData)
-}
-
   const inputStyle =
-    'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition'
-  const labelStyle = 'block text-sm font-semibold text-slate-700 mb-2'
+    'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition'
+  const labelStyle = 'block text-xs font-semibold text-slate-700 mb-1'
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row font-sans">
       {/* Left brand panel */}
-      <div className="relative overflow-hidden lg:w-5/12 bg-gradient-to-br from-sphere-950 via-sphere-900 to-sphere-700 text-white px-8 py-12 lg:px-14 flex flex-col justify-center">
+      <div className="relative overflow-hidden lg:w-5/12 bg-gradient-to-br from-sphere-950 via-sphere-900 to-sphere-700 text-white px-8 py-8 lg:px-14 flex flex-col justify-center">
         <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-aqua-400/30 blur-3xl"></div>
         <div className="absolute -bottom-32 -right-20 w-96 h-96 rounded-full bg-sphere-700/60 blur-3xl"></div>
 
@@ -56,59 +61,108 @@ function Register() {
       </div>
 
       {/* Right form panel */}
-      <div className="lg:w-7/12 flex items-center justify-center bg-slate-100 px-6 py-12">
+      <div className="lg:w-7/12 flex items-center justify-center bg-slate-100 px-6 py-6">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-xl bg-white rounded-3xl shadow-xl shadow-sphere-900/10 p-8 lg:p-10"
+          className="w-full max-w-lg bg-white rounded-2xl shadow-xl shadow-sphere-900/10 p-6"
         >
-          <h2 className="font-display text-3xl font-bold text-sphere-950">Create account</h2>
-          <p className="text-slate-500 mt-1 mb-8">Metropolitan University students only</p>
+          <h2 className="font-display text-2xl font-bold text-sphere-950">Create account</h2>
+          <p className="text-slate-500 text-sm mt-1 mb-4">Metropolitan University students only</p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className={labelStyle}>Full name</label>
-              <input name="fullName" placeholder="Your full name" value={formData.fullName} onChange={handleChange} className={inputStyle} />
+              <input
+                name="fullName"
+                placeholder="Your full name"
+                value={formData.fullName}
+                onChange={handleChange}
+                className={inputStyle}
+              />
             </div>
 
             <div className="sm:col-span-2">
               <label className={labelStyle}>University email</label>
-              <input name="email" type="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className={inputStyle} />
+              <input
+                name="email"
+                type="email"
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                className={inputStyle}
+              />
             </div>
 
             <div>
               <label className={labelStyle}>Student ID</label>
-              <input name="studentId" placeholder="e.g. 241-115-001" maxLength="11" value={formData.studentId} onChange={handleChange} className={inputStyle} />
+              <input
+                name="studentId"
+                placeholder="e.g. 241-115-001"
+                maxLength="11"
+                value={formData.studentId}
+                onChange={handleChange}
+                className={inputStyle}
+              />
             </div>
 
             <div>
               <label className={labelStyle}>Semester</label>
-              <input name="semester" type="number" min="1" max="12" placeholder="e.g. 5" value={formData.semester} onChange={handleChange} className={inputStyle} />
+              <input
+                name="semester"
+                type="number"
+                min="1"
+                max="12"
+                placeholder="e.g. 5"
+                value={formData.semester}
+                onChange={handleChange}
+                className={inputStyle}
+              />
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
               <label className={labelStyle}>Department</label>
-              <select name="department" value={formData.department} onChange={handleChange} className={inputStyle}>
+              <select
+                name="department"
+                value={formData.department}
+                onChange={handleChange}
+                className={inputStyle}
+              >
                 <option value="">Select department</option>
                 {departments.map((dept) => (
-                  <option key={dept} value={dept}>{dept}</option>
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
                 ))}
               </select>
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
               <label className={labelStyle}>Password</label>
-              <input name="password" type="password" placeholder="At least 6 characters" value={formData.password} onChange={handleChange} className={inputStyle} />
+              <input
+                name="password"
+                type="password"
+                placeholder="At least 6 characters"
+                value={formData.password}
+                onChange={handleChange}
+                className={inputStyle}
+              />
             </div>
           </div>
 
+          {success && (
+            <p className="mt-4 bg-aqua-400/15 text-aqua-500 font-semibold rounded-xl px-4 py-3 text-center">
+              Account created! Redirecting to login...
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full mt-8 bg-gradient-to-r from-sphere-700 to-sphere-900 hover:from-sphere-900 hover:to-sphere-950 text-white font-semibold rounded-xl py-3 shadow-lg shadow-sphere-700/30 transition"
+            className="w-full mt-5 bg-gradient-to-r from-sphere-700 to-sphere-900 hover:from-sphere-900 hover:to-sphere-950 text-white font-semibold rounded-xl py-2.5 shadow-lg shadow-sphere-700/30 transition"
           >
             Create account
           </button>
 
-          <p className="text-sm text-slate-500 mt-6 text-center">
+          <p className="text-sm text-slate-500 mt-4 text-center">
             Already have an account?{' '}
             <Link to="/login" className="text-sphere-700 font-semibold hover:underline">
               Log in
