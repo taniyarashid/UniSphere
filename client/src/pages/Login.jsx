@@ -35,6 +35,7 @@ function Login() {
         return
       }
 
+      localStorage.setItem('token', data.token)
       localStorage.setItem('student', JSON.stringify(data.student))
       navigate('/dashboard')
     } catch (error) {

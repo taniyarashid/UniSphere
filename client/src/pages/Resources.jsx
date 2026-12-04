@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { getStudent, authHeader, logout } from '../auth'
 
 const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
 const resourceTypes = ['Notes', 'Slides', 'Question', 'Other']
 
 function Resources() {
-  const student = JSON.parse(localStorage.getItem('student'))
+  const student = getStudent()
 
   const [resources, setResources] = useState([])
   const [searchText, setSearchText] = useState('')
@@ -13,8 +14,14 @@ function Resources() {
   const [typeFilter, setTypeFilter] = useState('')
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/resources')
-      .then((response) => response.json())
+        fetch('http://localhost:5000/api/resources', { headers: authHeader() })
+      .then((response) => {
+        if (response.status === 401) {
+          logout()
+          window.location.href = '/login'
+        }
+        return response.json()
+      })
       .then((data) => {
         if (Array.isArray(data)) setResources(data)
       })

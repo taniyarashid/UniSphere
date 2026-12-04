@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { getStudent, authHeader } from '../auth'
 
 const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
 const resourceTypes = ['Notes', 'Slides', 'Question', 'Other']
 
 function Upload() {
-  const student = JSON.parse(localStorage.getItem('student'))
+  const student = getStudent()
 
   const [formData, setFormData] = useState({
     title: '',
@@ -34,12 +35,12 @@ function Upload() {
 
     const body = new FormData()
     body.append('file', file)
-    body.append('uploadedBy', student.id)
     Object.keys(formData).forEach((key) => body.append(key, formData[key]))
 
     try {
       const response = await fetch('http://localhost:5000/api/resources', {
         method: 'POST',
+        headers: authHeader(),
         body,
       })
       const data = await response.json()

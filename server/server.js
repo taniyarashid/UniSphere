@@ -1,12 +1,18 @@
 const express = require('express')
 const cors = require('cors')
+require('dotenv').config()
 const db = require('./config/db')
 const authRoutes = require('./routes/authRoutes')
 const resourceRoutes = require('./routes/resourceRoutes')
 
+if (!process.env.JWT_SECRET) {
+  console.log('JWT_SECRET is missing in .env file')
+  process.exit(1)
+}
+
 const app = express()
 
-app.use(cors())
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
 app.use(express.json())
 app.use('/uploads', express.static('uploads'))
 
@@ -18,11 +24,15 @@ app.get('/api/health', (req, res) => {
 })
 
 app.get('/api/db-test', async (req, res) => {
-  const [rows] = await db.query('SELECT COUNT(*) AS total FROM students')
-  res.json(rows[0])
+  try {
+    const [rows] = await db.query('SELECT COUNT(*) AS total FROM students')
+    res.json(rows[0])
+  } catch (error) {
+    res.status(500).json({ message: 'Database is not reachable' })
+  }
 })
 
-const PORT = 5000
+const PORT = process.env.PORT || 5000
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`)

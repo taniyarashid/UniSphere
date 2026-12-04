@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { getStudent, authHeader, logout } from '../auth'
 
 const menuItems = [
   { label: 'Dashboard', path: '/dashboard' },
@@ -22,15 +23,21 @@ function Dashboard() {
   const [resources, setResources] = useState([])
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/resources')
-      .then((response) => response.json())
+        fetch('http://localhost:5000/api/resources', { headers: authHeader() })
+      .then((response) => {
+        if (response.status === 401) {
+          logout()
+          window.location.href = '/login'
+        }
+        return response.json()
+      })
       .then((data) => {
         if (Array.isArray(data)) setResources(data)
       })
       .catch(() => setResources([]))
   }, [])
 
-  const student = JSON.parse(localStorage.getItem('student'))
+  const student = getStudent()
 
   if (!student) {
     return <Navigate to="/login" />
@@ -83,7 +90,7 @@ function Dashboard() {
 
         <Link
           to="/login"
-          onClick={() => localStorage.removeItem('student')}
+          onClick= {logout}
           className="mt-3 text-sm text-sphere-100/70 hover:text-aqua-300"
         >
           Log out
@@ -94,7 +101,7 @@ function Dashboard() {
       <main className="flex-1 p-6 lg:p-10">
         <div className="bg-gradient-to-r from-sphere-700 to-sphere-900 text-white rounded-3xl p-8 relative overflow-hidden">
           <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-aqua-400/30 blur-3xl"></div>
-          <p className="relative text-sphere-100/80">Metropolitan University, Sylhet</p>
+          <p className="relative text-sphere-100/80">{student.universityName}</p>
           <h1 className="relative font-display text-3xl lg:text-4xl font-bold mt-1">
             Welcome back, <span className="text-aqua-300">{student.fullName}</span>
           </h1>

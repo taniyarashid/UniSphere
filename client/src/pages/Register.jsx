@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
@@ -13,7 +13,25 @@ function Register() {
     studentId: '',
     department: '',
     semester: '',
+    universityId: '',
   })
+  const [universities, setUniversities] = useState([])
+  const [uniSearch, setUniSearch] = useState('')
+  const [showUniList, setShowUniList] = useState(false)
+
+  useEffect(() => {
+    fetch('http://localhost:5000/api/universities')
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data)) setUniversities(data)
+      })
+      .catch(() => setUniversities([]))
+  }, [])
+
+  // any university whose name or short name contains the typed text
+  const matchingUniversities = universities.filter((uni) =>
+    (uni.name + ' ' + uni.shortName).toLowerCase().includes(uniSearch.toLowerCase().trim())
+  )
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value })
@@ -25,6 +43,11 @@ function Register() {
   const studentIdPattern = /^\d{3}-\d{3}-\d{3}$/
   if (!studentIdPattern.test(formData.studentId)) {
     alert('Student ID must look like 241-115-058')
+    return
+  }
+
+  if (!formData.universityId) {
+    alert('Please select your university from the list')
     return
   }
 
@@ -83,7 +106,7 @@ function Register() {
           className="w-full max-w-lg bg-white rounded-2xl shadow-xl shadow-sphere-900/10 p-6"
         >
           <h2 className="font-display text-2xl font-bold text-sphere-950">Create account</h2>
-          <p className="text-slate-500 text-sm mt-1 mb-4">Metropolitan University students only</p>
+          <p className="text-slate-500 text-sm mt-1 mb-4">Select your university and fill in your details</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
@@ -95,6 +118,42 @@ function Register() {
                 onChange={handleChange}
                 className={inputStyle}
               />
+            </div>
+
+            <div className="sm:col-span-2 relative">
+              <label className={labelStyle}>University</label>
+              <input
+                placeholder="Type to search your university"
+                value={uniSearch}
+                onChange={(event) => {
+                  setUniSearch(event.target.value)
+                  setFormData({ ...formData, universityId: '' })
+                  setShowUniList(true)
+                }}
+                onFocus={() => setShowUniList(true)}
+                onBlur={() => setTimeout(() => setShowUniList(false), 150)}
+                className={inputStyle}
+              />
+              {showUniList && (
+                <ul className="absolute z-10 w-full mt-1 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg">
+                  {matchingUniversities.length === 0 && (
+                    <li className="px-3 py-2 text-sm text-slate-500">No university found</li>
+                  )}
+                  {matchingUniversities.map((uni) => (
+                    <li
+                      key={uni.id}
+                      onMouseDown={() => {
+                        setUniSearch(uni.name)
+                        setFormData({ ...formData, universityId: uni.id })
+                        setShowUniList(false)
+                      }}
+                      className="px-3 py-2 text-sm cursor-pointer hover:bg-sphere-100"
+                    >
+                      {uni.name} <span className="text-slate-400">({uni.shortName})</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="sm:col-span-2">

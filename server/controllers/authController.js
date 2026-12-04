@@ -1,11 +1,34 @@
 const bcrypt = require('bcryptjs')
+const jwt = require('jsonwebtoken')
 const db = require('../config/db')
 
-async function register(req, res) {
-  const { fullName, email, password, studentId, department, semester } = req.body
+async function getUniversities(req, res) {
+  try {
+    const [rows] = await db.query('SELECT id, name, short_name AS shortName FROM universities ORDER BY name')
+    res.json(rows)
+  } catch (error) {
+    console.log(error)
+    res.status(500).json({ message: 'Server error' })
+  }
+}
 
-  if (!fullName || !email || !password || !studentId || !department || !semester) {
+async function register(req, res) {
+  const { fullName, email, password, studentId, department, semester, universityId } = req.body
+
+  if (!fullName || !email || !password || !studentId || !department || !semester || !universityId) {
     return res.status(400).json({ message: 'All fields are required' })
+  }
+
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    return res.status(400).json({ message: 'Enter a valid email' })
+  }
+
+  if (!/^\d{3}-\d{3}-\d{3}$/.test(studentId)) {
+    return res.status(400).json({ message: 'Student ID must look like 241-115-058' })
+  }
+
+  if (!Number.isInteger(Number(semester)) || semester < 1 || semester > 12) {
+    return res.status(400).json({ message: 'Semester must be between 1 and 12' })
   }
 
   if (password.length < 6) {
@@ -15,15 +38,19 @@ async function register(req, res) {
   try {
     const passwordHash = await bcrypt.hash(password, 10)
 
+    // role is not taken from the request, new users are always students
     await db.query(
-      'INSERT INTO students (full_name, email, password_hash, student_id, department, semester) VALUES (?, ?, ?, ?, ?, ?)',
-      [fullName, email, passwordHash, studentId, department, semester]
+      'INSERT INTO students (full_name, email, password_hash, student_id, department, semester, university_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [fullName, email, passwordHash, studentId, department, semester, universityId]
     )
 
     res.status(201).json({ message: 'Registration successful' })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ message: 'Email or student ID already registered' })
+    }
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({ message: 'Please select a valid university' })
     }
     console.log(error)
     res.status(500).json({ message: 'Server error' })
@@ -38,7 +65,13 @@ async function login(req, res) {
   }
 
   try {
-    const [rows] = await db.query('SELECT * FROM students WHERE email = ?', [email])
+    const [rows] = await db.query(
+      `SELECT s.*, u.name AS university_name
+       FROM students s
+       JOIN universities u ON s.university_id = u.id
+       WHERE s.email = ?`,
+      [email]
+    )
 
     if (rows.length === 0) {
       return res.status(401).json({ message: 'Wrong email or password' })
@@ -51,8 +84,15 @@ async function login(req, res) {
       return res.status(401).json({ message: 'Wrong email or password' })
     }
 
+    const token = jwt.sign(
+      { id: student.id, role: student.role, universityId: student.university_id },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    )
+
     res.json({
       message: 'Login successful',
+      token,
       student: {
         id: student.id,
         fullName: student.full_name,
@@ -61,6 +101,8 @@ async function login(req, res) {
         department: student.department,
         semester: student.semester,
         role: student.role,
+        universityId: student.university_id,
+        universityName: student.university_name,
       },
     })
   } catch (error) {
@@ -69,4 +111,4 @@ async function login(req, res) {
   }
 }
 
-module.exports = { register, login }
+module.exports = { getUniversities, register, login }
