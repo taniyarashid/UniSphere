@@ -1,15 +1,93 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", sans-serif;
-  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", sans-serif;
 
-  --color-sphere-950: #0a1128;
-  --color-sphere-900: #0f1b45;
-  --color-sphere-700: #1e3a9e;
-  --color-sphere-100: #e4eaff;
+  --color-ink: #1c1750;
+  --color-brand-900: #2b2080;
+  --color-brand-700: #4634c9;
+  --color-brand-500: #6c5ce7;
+  --color-brand-200: #d4cdfb;
+  --color-brand-100: #e8e4ff;
+  --color-brand-50: #f4f2ff;
 
-  --color-aqua-300: #7ee8e0;
-  --color-aqua-400: #2dd4bf;
-  --color-aqua-500: #14b8a6;
+  --color-mint-100: #d8f5ec;
+  --color-mint-700: #0f766e;
+  --color-peach-100: #ffe6d6;
+  --color-peach-700: #c2410c;
+
+  --color-page: #efedfc;
+  --color-line: #e2def7;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wave {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  10%, 30% { transform: rotate(16deg); }
+  20%, 40% { transform: rotate(-8deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+
+@keyframes bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.rise {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: wave 2.2s ease-in-out 0.6s 2;
+}
+
+.bob {
+  animation: bob 4s ease-in-out infinite alternate;
+}
+
+.bar {
+  transform-origin: left;
+  animation: bar 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+  }
 }

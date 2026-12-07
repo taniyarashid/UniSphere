@@ -1,124 +1,135 @@
-import { useState, useEffect } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { getStudent, authHeader, logout } from '../auth'
-
-const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
-const resourceTypes = ['Notes', 'Slides', 'Question', 'Other']
+import { Link, useSearchParams } from 'react-router-dom'
+import { useResources, matchesSearch } from '../useResources'
+import { card, inputClass, departments, resourceTypes } from '../helpers'
+import { Icon, ResourceRow } from '../components/ui'
+import { useState } from 'react'
 
 function Resources() {
-  const student = getStudent()
-
-  const [resources, setResources] = useState([])
-  const [searchText, setSearchText] = useState('')
+  const { resources, loading, failed } = useResources()
+  const [params, setParams] = useSearchParams()
+  const [universityFilter, setUniversityFilter] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
 
-  useEffect(() => {
-        fetch('http://localhost:5000/api/resources', { headers: authHeader() })
-      .then((response) => {
-        if (response.status === 401) {
-          logout()
-          window.location.href = '/login'
-        }
-        return response.json()
-      })
-      .then((data) => {
-        if (Array.isArray(data)) setResources(data)
-      })
-      .catch(() => setResources([]))
-  }, [])
+  // the search text lives in the address bar, so the top search box and course links can set it
+  const searchText = params.get('search') || ''
 
-  if (!student) {
-    return <Navigate to="/login" />
+  function setSearchText(value) {
+    setParams(value ? { search: value } : {}, { replace: true })
   }
 
-  const words = searchText.toLowerCase().split(' ').filter((word) => word !== '')
+  const universities = [...new Set(resources.map((item) => item.university))]
 
   const results = resources.filter((item) => {
+    if (universityFilter && item.university !== universityFilter) return false
     if (departmentFilter && item.department !== departmentFilter) return false
     if (typeFilter && item.resourceType !== typeFilter) return false
-
-    const details = (
-      item.title + ' ' + item.course + ' ' + item.resourceType + ' batch ' + item.batch + ' ' + item.department + ' semester ' + item.semester
-    ).toLowerCase()
-    return words.every((word) => details.includes(word))
+    return matchesSearch(item, searchText)
   })
 
-  const inputStyle =
-    'bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition'
+  const hasFilters = searchText.trim() !== '' || universityFilter || departmentFilter || typeFilter
+
+  function clearFilters() {
+    setSearchText('')
+    setUniversityFilter('')
+    setDepartmentFilter('')
+    setTypeFilter('')
+  }
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans p-6 lg:p-10">
-      <div className="max-w-5xl mx-auto">
-        <Link to="/dashboard" className="text-sm text-sphere-700 font-semibold hover:underline">
-          ← Back to dashboard
+    <>
+      <header className="rise flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-ink">Resources</h1>
+          <p className="text-slate-600 mt-1">Approved notes, slides and questions shared by students.</p>
+        </div>
+        <Link
+          to="/upload"
+          className="self-start flex items-center gap-2 bg-brand-900 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl px-5 py-3 transition-colors"
+        >
+          <Icon name="upload" className="w-4 h-4" />
+          Upload a resource
         </Link>
+      </header>
 
-        <div className="mt-4 flex items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl lg:text-3xl font-bold text-sphere-950">Notes and resources</h1>
-            <p className="text-slate-500 text-sm mt-1">Study material shared by students</p>
-          </div>
-          <Link
-            to="/upload"
-            className="bg-gradient-to-r from-sphere-700 to-sphere-900 text-white text-sm font-semibold rounded-xl px-5 py-2.5 shadow-lg shadow-sphere-700/30 whitespace-nowrap"
-          >
-            + Upload
-          </Link>
+      <div className={'rise mt-6 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ' + card} style={{ animationDelay: '80ms' }}>
+        <input
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          placeholder="Search, like toc final 58"
+          aria-label="Search resources"
+          className={inputClass}
+        />
+        <select value={universityFilter} onChange={(event) => setUniversityFilter(event.target.value)} aria-label="Filter by university" className={inputClass}>
+          <option value="">All universities</option>
+          {universities.map((uni) => (
+            <option key={uni} value={uni}>
+              {uni}
+            </option>
+          ))}
+        </select>
+        <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} aria-label="Filter by department" className={inputClass}>
+          <option value="">All departments</option>
+          {departments.map((dept) => (
+            <option key={dept} value={dept}>
+              {dept}
+            </option>
+          ))}
+        </select>
+        <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} aria-label="Filter by type" className={inputClass}>
+          <option value="">All types</option>
+          {resourceTypes.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {!loading && !failed && (
+        <div className="mt-5 flex items-center justify-between text-sm text-slate-600">
+          <p>{results.length === 1 ? '1 resource' : results.length + ' resources'}</p>
+          {hasFilters && (
+            <button onClick={clearFilters} className="font-semibold text-brand-700 hover:underline">
+              Clear filters
+            </button>
+          )}
         </div>
+      )}
 
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Try: toc final 58"
-            className={inputStyle + ' sm:col-span-1'}
-          />
-          <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className={inputStyle}>
-            <option value="">All departments</option>
-            {departments.map((dept) => (
-              <option key={dept} value={dept}>{dept}</option>
-            ))}
-          </select>
-          <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className={inputStyle}>
-            <option value="">All types</option>
-            {resourceTypes.map((type) => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </div>
-
-        <p className="text-sm text-slate-500 mt-5 mb-3">{results.length} resource(s) found</p>
-
-        {results.length === 0 && (
-          <p className="text-slate-500">No resources match your search.</p>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {results.map((item) => (
-            <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg hover:border-aqua-400 transition">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold bg-sphere-100 text-sphere-700 px-3 py-1 rounded-full">
-                  {item.resourceType}
-                </span>
-                <span className="text-xs text-slate-500">Batch {item.batch}</span>
-              </div>
-              <p className="font-display font-bold text-sphere-950 mt-3">{item.title}</p>
-              <p className="text-sm text-slate-500 mt-1">
-                {item.department} · Semester {item.semester} · {item.course}
-              </p>
-              <p className="text-xs text-slate-400 mt-2">Uploaded by {item.uploadedBy}</p>
-              <a
-                href={'http://localhost:5000/api/resources/' + item.id + '/download'}
-                className="inline-block mt-3 text-sm font-semibold text-white bg-sphere-700 hover:bg-sphere-900 px-4 py-2 rounded-lg transition"
-              >
-                Download
-              </a>
+      {loading && (
+        <div className="mt-5 space-y-3">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className={'p-4 animate-pulse ' + card}>
+              <div className="h-4 w-2/3 bg-brand-100 rounded"></div>
+              <div className="h-3 w-1/2 bg-brand-100 rounded mt-3"></div>
             </div>
           ))}
         </div>
-      </div>
-    </div>
+      )}
+
+      {failed && (
+        <p className="mt-5 bg-red-50 text-red-700 text-sm rounded-xl px-4 py-3">
+          Could not load resources. Check that the server is running, then refresh the page.
+        </p>
+      )}
+
+      {!loading && !failed && results.length === 0 && (
+        <p className={'mt-3 px-5 py-6 text-slate-600 ' + card}>
+          {hasFilters
+            ? 'No resources match. Try fewer words, or clear the filters.'
+            : 'No resources have been approved yet.'}
+        </p>
+      )}
+
+      {results.length > 0 && (
+        <ul className="mt-3 space-y-3">
+          {results.map((item, index) => (
+            <ResourceRow key={item.id} item={item} query={searchText} index={index} />
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

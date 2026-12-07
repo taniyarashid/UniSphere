@@ -19,4 +19,5 @@ export function authHeader() {
 export function logout() {
   localStorage.removeItem('student')
   localStorage.removeItem('token')
+  sessionStorage.removeItem('welcomeShown')
 }

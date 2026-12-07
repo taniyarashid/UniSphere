@@ -1,29 +1,26 @@
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { getStudent, authHeader } from '../auth'
+import { Link } from 'react-router-dom'
+import { authHeader, logout } from '../auth'
+import { card, inputClass, departments, resourceTypes } from '../helpers'
+import { Icon, Field, Alert } from '../components/ui'
 
-const departments = ['CSE', 'EEE', 'BBA', 'English', 'Civil Engineering', 'Law']
-const resourceTypes = ['Notes', 'Slides', 'Question', 'Other']
+const emptyForm = {
+  title: '',
+  description: '',
+  course: '',
+  department: '',
+  semester: '',
+  batch: '',
+  resourceType: '',
+}
 
 function Upload() {
-  const student = getStudent()
-
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    course: '',
-    department: '',
-    semester: '',
-    batch: '',
-    resourceType: '',
-  })
+  const [formData, setFormData] = useState(emptyForm)
   const [file, setFile] = useState(null)
-  const [message, setMessage] = useState('')
-  const [isError, setIsError] = useState(false)
-
-  if (!student) {
-    return <Navigate to="/login" />
-  }
+  const [fileKey, setFileKey] = useState(0)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value })
@@ -31,11 +28,24 @@ function Upload() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setMessage('')
+    setError('')
+    setSuccess('')
+
+    if (!file) {
+      setError('Please choose a file to upload.')
+      return
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError('The file is larger than 10 MB.')
+      return
+    }
 
     const body = new FormData()
+    Object.entries(formData).forEach(([key, value]) => body.append(key, value))
     body.append('file', file)
-    Object.keys(formData).forEach((key) => body.append(key, formData[key]))
+
+    setSubmitting(true)
 
     try {
       const response = await fetch('http://localhost:5000/api/resources', {
@@ -43,104 +53,127 @@ function Upload() {
         headers: authHeader(),
         body,
       })
+
+      if (response.status === 401) {
+        logout()
+        window.location.href = '/login'
+        return
+      }
+
       const data = await response.json()
 
-      setIsError(!response.ok)
-      setMessage(data.message)
-
-      if (response.ok) {
-        setFormData({ title: '', description: '', course: '', department: '', semester: '', batch: '', resourceType: '' })
+      if (!response.ok) {
+        setError(data.message || 'Upload failed.')
+      } else {
+        setSuccess(data.message)
+        setFormData(emptyForm)
         setFile(null)
-        event.target.reset()
+        setFileKey(fileKey + 1)
       }
-    } catch (error) {
-      setIsError(true)
-      setMessage('Cannot reach the server. Is it running?')
+    } catch {
+      setError('Cannot reach the server. Is it running?')
     }
+
+    setSubmitting(false)
   }
 
-  const inputStyle =
-    'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-aqua-500 focus:ring-4 focus:ring-aqua-400/20 transition'
-  const labelStyle = 'block text-xs font-semibold text-slate-700 mb-1'
-
   return (
-    <div className="min-h-screen bg-slate-100 font-sans p-6 lg:p-10">
-      <div className="max-w-2xl mx-auto">
-        <Link to="/dashboard" className="text-sm text-sphere-700 font-semibold hover:underline">
-          ← Back to dashboard
-        </Link>
+    <>
+      <header className="rise">
+        <h1 className="text-3xl font-extrabold text-ink">Upload a resource</h1>
+        <p className="text-slate-600 mt-1">Share notes, slides or past questions. An admin approves each file before it goes live.</p>
+      </header>
 
-        <form onSubmit={handleSubmit} className="mt-4 bg-white rounded-2xl shadow-xl shadow-sphere-900/10 p-6 lg:p-8">
-          <h1 className="font-display text-2xl font-bold text-sphere-950">Upload a resource</h1>
-          <p className="text-slate-500 text-sm mt-1 mb-5">Share notes, slides or past questions with other students</p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className={labelStyle}>Title</label>
-              <input name="title" placeholder="e.g. TOC Final Question" value={formData.title} onChange={handleChange} className={inputStyle} />
-            </div>
-
-            <div>
-              <label className={labelStyle}>Course</label>
-              <input name="course" placeholder="e.g. TOC" value={formData.course} onChange={handleChange} className={inputStyle} />
-            </div>
-
-            <div>
-              <label className={labelStyle}>Batch</label>
-              <input name="batch" placeholder="e.g. 58" value={formData.batch} onChange={handleChange} className={inputStyle} />
-            </div>
-
-            <div>
-              <label className={labelStyle}>Department</label>
-              <select name="department" value={formData.department} onChange={handleChange} className={inputStyle}>
-                <option value="">Select department</option>
-                {departments.map((dept) => (
-                  <option key={dept} value={dept}>{dept}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className={labelStyle}>Semester</label>
-              <input name="semester" type="number" min="1" max="12" placeholder="e.g. 6" value={formData.semester} onChange={handleChange} className={inputStyle} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelStyle}>Type</label>
-              <select name="resourceType" value={formData.resourceType} onChange={handleChange} className={inputStyle}>
-                <option value="">Select type</option>
-                {resourceTypes.map((type) => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelStyle}>Description (optional)</label>
-              <input name="description" placeholder="Short note about this file" value={formData.description} onChange={handleChange} className={inputStyle} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelStyle}>File (max 10 MB)</label>
-              <input type="file" onChange={(event) => setFile(event.target.files[0])} className={inputStyle} />
-            </div>
+      <form onSubmit={handleSubmit} className={'rise mt-6 p-6 md:p-8 max-w-3xl ' + card} style={{ animationDelay: '80ms' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <Field label="Title">
+              <input name="title" value={formData.title} onChange={handleChange} required maxLength="150" placeholder="e.g. TOC final question 2025" className={inputClass} />
+            </Field>
           </div>
 
-          {message && (
-            <p className={'mt-4 text-sm font-medium rounded-xl px-4 py-3 ' + (isError ? 'bg-red-50 text-red-600' : 'bg-aqua-400/15 text-aqua-500')}>
-              {message}
-            </p>
-          )}
+          <Field label="Course">
+            <input name="course" value={formData.course} onChange={handleChange} required maxLength="100" placeholder="e.g. TOC" className={inputClass} />
+          </Field>
 
-          <button
-            type="submit"
-            className="w-full mt-5 bg-gradient-to-r from-sphere-700 to-sphere-900 hover:from-sphere-900 hover:to-sphere-950 text-white font-semibold rounded-xl py-2.5 shadow-lg shadow-sphere-700/30 transition"
-          >
-            Upload
-          </button>
-        </form>
-      </div>
-    </div>
+          <Field label="Type">
+            <select name="resourceType" value={formData.resourceType} onChange={handleChange} required className={inputClass}>
+              <option value="">Select type</option>
+              {resourceTypes.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Department">
+            <select name="department" value={formData.department} onChange={handleChange} required className={inputClass}>
+              <option value="">Select department</option>
+              {departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Semester">
+              <input name="semester" type="number" min="1" max="12" value={formData.semester} onChange={handleChange} required placeholder="6" className={inputClass} />
+            </Field>
+            <Field label="Batch">
+              <input name="batch" value={formData.batch} onChange={handleChange} required maxLength="10" placeholder="58" className={inputClass} />
+            </Field>
+          </div>
+
+          <div className="sm:col-span-2">
+            <Field label="Description (optional)">
+              <textarea name="description" value={formData.description} onChange={handleChange} maxLength="500" rows="3" placeholder="What does this file cover?" className={inputClass}></textarea>
+            </Field>
+          </div>
+
+          <div className="sm:col-span-2">
+            <span className="block text-xs font-semibold text-slate-600 mb-1.5">File (PDF, image or document, up to 10 MB)</span>
+            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-brand-200 hover:border-brand-500 hover:bg-brand-50 rounded-2xl px-4 py-8 text-center cursor-pointer transition-colors">
+              <span className="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
+                <Icon name="upload" className="w-6 h-6" />
+              </span>
+              <span className="text-sm font-semibold text-ink">{file ? file.name : 'Click to choose a file'}</span>
+              {file && <span className="text-xs text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} MB</span>}
+              <input
+                key={fileKey}
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png"
+                onChange={(event) => setFile(event.target.files[0] || null)}
+                className="sr-only"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          {error && <Alert>{error}</Alert>}
+          {success && (
+            <Alert kind="success">
+              {success}{' '}
+              <Link to="/resources" className="underline font-semibold">
+                View resources
+              </Link>
+            </Alert>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="mt-5 flex items-center justify-center gap-2 bg-brand-900 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold rounded-xl px-6 py-3 transition-colors"
+        >
+          <Icon name="upload" className="w-4 h-4" />
+          {submitting ? 'Uploading...' : 'Upload'}
+        </button>
+      </form>
+    </>
   )
 }
 
