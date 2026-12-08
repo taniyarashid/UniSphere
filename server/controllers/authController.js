@@ -1,10 +1,14 @@
+
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const db = require('../config/db')
 
 async function getUniversities(req, res) {
   try {
-    const [rows] = await db.query('SELECT id, name, short_name AS shortName FROM universities ORDER BY name')
+    const [rows] = await db.query(
+      'SELECT id, name, short_name AS shortName FROM universities ORDER BY name'
+    )
+
     res.json(rows)
   } catch (error) {
     console.log(error)
@@ -13,7 +17,15 @@ async function getUniversities(req, res) {
 }
 
 async function register(req, res) {
-  const { fullName, email, password, studentId, department, semester, universityId } = req.body
+  const {
+    fullName,
+    email,
+    password,
+    studentId,
+    department,
+    semester,
+    universityId
+  } = req.body
 
   if (!fullName || !email || !password || !studentId || !department || !semester || !universityId) {
     return res.status(400).json({ message: 'All fields are required' })
@@ -38,9 +50,11 @@ async function register(req, res) {
   try {
     const passwordHash = await bcrypt.hash(password, 10)
 
-    // role is not taken from the request, new users are always students
+    // Public registration always creates a student account.
     await db.query(
-      'INSERT INTO students (full_name, email, password_hash, student_id, department, semester, university_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO students
+       (full_name, email, password_hash, student_id, department, semester, university_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [fullName, email, passwordHash, studentId, department, semester, universityId]
     )
 
@@ -49,9 +63,11 @@ async function register(req, res) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ message: 'Email or student ID already registered' })
     }
+
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
       return res.status(400).json({ message: 'Please select a valid university' })
     }
+
     console.log(error)
     res.status(500).json({ message: 'Server error' })
   }
@@ -68,7 +84,7 @@ async function login(req, res) {
     const [rows] = await db.query(
       `SELECT s.*, u.name AS university_name
        FROM students s
-       JOIN universities u ON s.university_id = u.id
+       LEFT JOIN universities u ON s.university_id = u.id
        WHERE s.email = ?`,
       [email]
     )
@@ -77,15 +93,30 @@ async function login(req, res) {
       return res.status(401).json({ message: 'Wrong email or password' })
     }
 
-    const student = rows[0]
-    const passwordMatches = await bcrypt.compare(password, student.password_hash)
+    const account = rows[0]
+
+    const passwordMatches = await bcrypt.compare(
+      password,
+      account.password_hash
+    )
 
     if (!passwordMatches) {
       return res.status(401).json({ message: 'Wrong email or password' })
     }
 
+    // Only Super Admin can have no university assigned.
+    if (account.role !== 'super_admin' && !account.university_id) {
+      return res.status(403).json({
+        message: 'This account is not assigned to a university'
+      })
+    }
+
     const token = jwt.sign(
-      { id: student.id, role: student.role, universityId: student.university_id },
+      {
+        id: account.id,
+        role: account.role,
+        universityId: account.university_id
+      },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     )
@@ -94,16 +125,16 @@ async function login(req, res) {
       message: 'Login successful',
       token,
       student: {
-        id: student.id,
-        fullName: student.full_name,
-        email: student.email,
-        studentId: student.student_id,
-        department: student.department,
-        semester: student.semester,
-        role: student.role,
-        universityId: student.university_id,
-        universityName: student.university_name,
-      },
+        id: account.id,
+        fullName: account.full_name,
+        email: account.email,
+        studentId: account.student_id,
+        department: account.department,
+        semester: account.semester,
+        role: account.role,
+        universityId: account.university_id,
+        universityName: account.university_name
+      }
     })
   } catch (error) {
     console.log(error)

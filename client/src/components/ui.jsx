@@ -19,6 +19,11 @@ const paths = {
   question: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1-1.5 2M12 17h.01',
   building: 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M9 10h.01M15 10h.01',
   check: 'M5 12l5 5 9-10',
+
+  'chevron-left': 'M15 18l-6-6 6-6',
+  'chevron-right': 'M9 18l6-6-6-6',
+  'graduation-cap': 'M2 10l10-6 10 6-10 6-10-6zM6 12v5c4 3 8 3 12 0v-5M22 10v6',
+
 }
 
 export function Icon({ name, className = 'w-5 h-5' }) {
